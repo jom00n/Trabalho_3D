@@ -1,0 +1,7 @@
+<jogo>
+  <arena  altura="500" largura="200" R = "0.1" G = "0.2" B = "0.8"/> //azul claro
+  <jogador raioCorpo="15" altura = "50" velocidade="3" R = "1" G = "0" B = "0"/>  //vermelho
+  <inimigo raioCorpo="25" altura = "50" tirosPorSegundo="1" velocidadeTiro="0.5" R = "0" G = "1" B = "0"/> //roxo
+  <barril altura="20" largura="30" numeroTiros="5" nParaGanhar="10" velocidade="2" R = "0" G = "0" B = "1"/> //amarelo
+  <outros pensar="..." emAlgo="..."/>
+</jogo>

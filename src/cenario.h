@@ -1,0 +1,9 @@
+#include <GL/gl.h>
+#include <GL/glu.h>
+#include <GL/glut.h>
+
+void Desenha_chao(GLuint texture, float largura, float altura);
+
+void Desenha_horizonte_cilindro(GLuint texture, GLUquadric* quad_ceu);
+
+void Desenha_borda_arena(GLuint texture, float largura, float altura);
