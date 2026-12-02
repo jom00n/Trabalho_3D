@@ -25,6 +25,7 @@ class Jogador
     GLuint textura_jogador;
     int mov_andar;
     int mov_idle;
+    int mov_danca;
     float tempo_anim;
     float duracao_frames;
 
@@ -37,7 +38,7 @@ class Jogador
     void Desenha_arma(float gThetaArmaX, float gThetaArmaY, float raioCorpo, GLuint textura_arma);
 
 public:
-    Jogador(GLfloat raioCorpo, GLfloat altura, GLfloat velocidade, char *jogador_mesh_path, int qtd_frames_idle, char *jogador_mesh_path_andar, int qtd_frames,char *arma_mesh_path)
+    Jogador(GLfloat raioCorpo, GLfloat altura, GLfloat velocidade, char *jogador_mesh_path, int qtd_frames_idle, char *jogador_mesh_path_andar, int qtd_frames, char *danca1_mesh_path, int qtd_frames_danca1, char *arma_mesh_path)
     {
         gX = 100;
         gY = 100;
@@ -49,6 +50,7 @@ public:
         this->velocidade = velocidade;
         mov_andar = jogador_mesh.loadMeshAnim(jogador_mesh_path_andar, qtd_frames);
         mov_idle = jogador_mesh.loadMeshAnim(jogador_mesh_path, qtd_frames_idle);
+        mov_danca = jogador_mesh.loadMeshAnim(danca1_mesh_path, qtd_frames_danca1);
         jogador_mesh.drawInit(mov_idle);
         tempo_anim = .0f;
         duracao_frames = 1000.0f/30.0f;
@@ -65,7 +67,7 @@ public:
 
     Tiro *Atira(float vel, mesh * tiro_mesh, GLuint textura);
 
-    void Atualiza_aniamcao(GLfloat time_diference, int dir);
+    void Atualiza_aniamcao(GLfloat time_diference, int dir, int dancando = false);
 
     void Mira_vertical(GLfloat angulo);
     
@@ -131,6 +133,11 @@ public:
     {
         return (arma_mesh);
     }
+
+    int Obtem_raio(){
+        return raioCorpo;
+    }
+
 };
 
 #endif

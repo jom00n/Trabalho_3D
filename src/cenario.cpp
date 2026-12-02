@@ -1,10 +1,13 @@
 #include "cenario.h"
 
-void Desenha_horizonte_cilindro(GLuint texture, GLUquadric *quad_ceu)
+void Desenha_horizonte_cilindro(GLuint texture, GLUquadric *quad_ceu, int tempo)
 {
     glPushAttrib(GL_ENABLE_BIT | GL_LIGHTING_BIT);
 
-    glDisable(GL_LIGHTING);
+    if (tempo == -1)
+    {
+        glDisable(GL_LIGHTING);
+    }
     glEnable(GL_TEXTURE_2D);
     glBindTexture(GL_TEXTURE_2D, texture);
     glColor3f(1.0f, 1.0f, 1.0f);
@@ -15,16 +18,68 @@ void Desenha_horizonte_cilindro(GLuint texture, GLUquadric *quad_ceu)
     float raio = 420.0f;
     float altura = 420.0f;
 
-    gluCylinder(quad_ceu, raio, raio, altura, 48, 1);
+    gluCylinder(quad_ceu, raio, raio, altura, 96, 64);
 
     glDisable(GL_TEXTURE_2D);
-    glColor3f(0.70f, 0.96f, 0.91f);
+    glDisable(GL_LIGHTING);
+
+    if (tempo == -1)
+    {
+        glColor3f(0.70f, 0.96f, 0.91f);
+    }
+    else
+    {
+        glColor3f(.0f, .0f, .0f);
+    }
+
     glPushMatrix();
-    glTranslatef(0.0f, 0.0f, altura);
-    gluDisk(quad_ceu, 0.0, raio, 48, 1);
+    glTranslatef(0.0f, 0.0f, altura-2.0f);
+    gluDisk(quad_ceu, 0.0, raio+5.0f, 96, 32);
     glPopMatrix();
 
     glPopAttrib();
+}
+
+static void Desenha_plano_subdividido(float x0, float y0, float x1, float y1, float z,
+                                      float u0, float v0, float u1, float v1,
+                                      int subdiv_x, int subdiv_y)
+{
+    float dx = (x1 - x0) / subdiv_x;
+    float dy = (y1 - y0) / subdiv_y;
+    float du = (u1 - u0) / subdiv_x;
+    float dv = (v1 - v0) / subdiv_y;
+
+    glNormal3f(0.0f, 0.0f, 1.0f);
+
+    glBegin(GL_QUADS);
+    for (int i = 0; i < subdiv_x; i++)
+    {
+        float xa = x0 + i * dx;
+        float xb = xa + dx;
+        float ua = u0 + i * du;
+        float ub = ua + du;
+
+        for (int j = 0; j < subdiv_y; j++)
+        {
+            float ya = y0 + j * dy;
+            float yb = ya + dy;
+            float va = v0 + j * dv;
+            float vb = va + dv;
+
+            glTexCoord2f(ua, va);
+            glVertex3f(xa, ya, z);
+
+            glTexCoord2f(ub, va);
+            glVertex3f(xb, ya, z);
+
+            glTexCoord2f(ub, vb);
+            glVertex3f(xb, yb, z);
+
+            glTexCoord2f(ua, vb);
+            glVertex3f(xa, yb, z);
+        }
+    }
+    glEnd();
 }
 
 void Desenha_chao(GLuint texture, float largura_arena, float altura_arena)
@@ -50,17 +105,7 @@ void Desenha_chao(GLuint texture, float largura_arena, float altura_arena)
     float meio_lado = 500.0f;
     float repeticao = 1.0f; // 1.0f ocupa o chão inteiro uma única vez (use 2.0f ou 4.0f se quiser repetições bem grandes)
 
-    glBegin(GL_QUADS);
-    glNormal3f(0.0f, 0.0f, 1.0f);
-    glTexCoord2f(0.0f, 0.0f);
-    glVertex3f(cx - meio_lado, cy - meio_lado, 0.0f);
-    glTexCoord2f(repeticao, 0.0f);
-    glVertex3f(cx + meio_lado, cy - meio_lado, 0.0f);
-    glTexCoord2f(repeticao, repeticao);
-    glVertex3f(cx + meio_lado, cy + meio_lado, 0.0f);
-    glTexCoord2f(0.0f, repeticao);
-    glVertex3f(cx - meio_lado, cy + meio_lado, 0.0f);
-    glEnd();
+    Desenha_plano_subdividido(cx - meio_lado, cy - meio_lado, cx + meio_lado, cx + meio_lado, .0f, .0f, .0f, repeticao, repeticao, 100, 100);
 
     glPopAttrib();
 }
@@ -88,17 +133,7 @@ void Desenha_borda_arena(GLuint texture, float largura, float altura)
 
     float z_borda = 0.2f;
 
-    glBegin(GL_QUADS);
-    glNormal3f(0.0f, 0.0f, 1.0f);
-    glTexCoord2f(0.0f, 0.0f);
-    glVertex3f(0.0f, 0.0f, z_borda);
-    glTexCoord2f(1.0f, 0.0f);
-    glVertex3f(largura, 0.0f, z_borda);
-    glTexCoord2f(1.0f, 1.0f);
-    glVertex3f(largura, altura, z_borda);
-    glTexCoord2f(0.0f, 1.0f);
-    glVertex3f(0.0f, altura, z_borda);
-    glEnd();
+    Desenha_plano_subdividido(.0f, .0f, largura, altura, z_borda, .0f, .0f, 1.0f, 1.0f, 60, 60);
 
     glPopAttrib();
 }

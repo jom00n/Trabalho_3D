@@ -6,19 +6,19 @@ void Tiro::DesenhaTiro(GLfloat x, GLfloat y, GLfloat z)
     glPushMatrix();
 
     glTranslatef(x, y, z);
-    Desenha_colisao();
+    //Desenha_colisao();
     glTranslatef(0, 1, -1);
     glRotatef(90, 1.0f, .0f, .0f);
 
     glEnable(GL_TEXTURE_2D);
-    glDisable(GL_LIGHTING);
+    //glDisable(GL_LIGHTING);
     glBindTexture(GL_TEXTURE_2D, tiro_textura);
     if (tiro_mesh)
     {
         tiro_mesh->draw();
     }
     glDisable(GL_TEXTURE_2D);
-    glEnable(GL_LIGHTING);
+   // glEnable(GL_LIGHTING);
 
     glPopMatrix();
 }

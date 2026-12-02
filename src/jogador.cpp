@@ -48,32 +48,35 @@ void Jogador::Desenha_jogador(float gX, float gY, float gThetaArmaX, float gThet
     // personagem
     glPushMatrix();
     glTranslatef(gX, gY, 0.2f);
-    Desenha_circulo_colisao(raioCorpo);
+    // Desenha_circulo_colisao(raioCorpo);
     glRotatef(gThetaJogador, 0.0f, 0.0f, 1.0f);
 
     Desenha_personagem(gX, gY, gThetaJogador, raioCorpo, altura, textura_jogador);
     glPopMatrix();
 
     // Arma e camera juntas
-    glPushMatrix();
-    glPushAttrib(GL_LIGHTING_BIT);
+    if (jogador_mesh.currentMovID != mov_danca)
+    {
+        glPushMatrix();
+        glPushAttrib(GL_LIGHTING_BIT);
 
-    aplica_matriz_arma();
+        aplica_matriz_arma();
 
-    GLfloat mat_arma[] = {0.5f, 0.5f, 0.5f, 1.0f};
-    GLfloat mat_specular_arma[] = {0.8f, 0.8f, 0.8f, 1.0f};
-    GLfloat mat_shininess_arma[] = {50.0f};
-    glMaterialfv(GL_FRONT, GL_DIFFUSE, mat_arma);
-    glMaterialfv(GL_FRONT, GL_SPECULAR, mat_specular_arma);
-    glMaterialfv(GL_FRONT, GL_SHININESS, mat_shininess_arma);
+        GLfloat mat_arma[] = {0.5f, 0.5f, 0.5f, 1.0f};
+        GLfloat mat_specular_arma[] = {0.8f, 0.8f, 0.8f, 1.0f};
+        GLfloat mat_shininess_arma[] = {50.0f};
+        glMaterialfv(GL_FRONT, GL_DIFFUSE, mat_arma);
+        glMaterialfv(GL_FRONT, GL_SPECULAR, mat_specular_arma);
+        glMaterialfv(GL_FRONT, GL_SHININESS, mat_shininess_arma);
 
-    glEnable(GL_TEXTURE_2D);
-    glBindTexture(GL_TEXTURE_2D, textura_arma);
-    arma_mesh.draw();
-    glDisable(GL_TEXTURE_2D);
+        glEnable(GL_TEXTURE_2D);
+        glBindTexture(GL_TEXTURE_2D, textura_arma);
+        arma_mesh.draw();
+        glDisable(GL_TEXTURE_2D);
 
-    glPopAttrib();
-    glPopMatrix();
+        glPopAttrib();
+        glPopMatrix();
+    }
 }
 
 void Jogador::Mira_vertical(GLfloat angulo)
@@ -121,6 +124,20 @@ void Jogador::Move(GLfloat dir, GLfloat time, GLfloat limite_largura, GLfloat li
 
 bool Jogador::Atingido(Tiro *tiro)
 {
+    float x_t = 0, y_t = 0, z_t;
+    tiro->GetPos(x_t, y_t, z_t);
+    float raio_tiro = tiro->Obtem_raio();
+
+    if (x_t + raio_tiro < gX - (altura / 2.0f) + 2.0f || x_t - raio_tiro > gX + (raioCorpo / 2.0f) + 2.0f)
+    {
+        return false;
+    }
+
+    float distancia = sqrt(pow((y_t - gY), 2) + pow((z_t - altura / 2.0f), 2));
+    if (distancia < ((altura / 2) + raio_tiro))
+    {
+        return true;
+    }
     return false;
 }
 
@@ -175,12 +192,17 @@ void Jogador::obtem_matriz_arma(GLfloat m[16], int i_arma, float offX, float off
     glPopMatrix();
 }
 
-void Jogador::Atualiza_aniamcao(GLfloat time_diference, int dir)
+void Jogador::Atualiza_aniamcao(GLfloat time_diference, int dir, int dancando)
 {
     int mov_alvo;
     int passo;
 
-    if (dir == 0)
+    if (dancando)
+    {
+        mov_alvo = mov_danca;
+        passo = 1;
+    }
+    else if (dir == 0)
     {
         mov_alvo = mov_idle;
         passo = 1;
@@ -256,18 +278,36 @@ void Jogador::Desenha_circulo_colisao(GLfloat raio)
     glDisable(GL_LIGHTING);
     glDisable(GL_TEXTURE_2D);
 
-    glColor3f(0.0f, 1.0f, 0.0f); // Verde forte para debug
+    glColor3f(1.0f, 1.0f, 0.0f); // Amarelo para diferenciar do jogador
     glLineWidth(2.0f);
 
     glBegin(GL_LINE_LOOP);
     for (int i = 0; i < segmentos; i++)
     {
         float angulo = 2.0f * M_PI * i / segmentos;
-        float cx = raio * cos(angulo);
-        float cy = raio * sin(angulo);
-        glVertex3f(cx, cy, 0.2f);
+        glVertex3f(raio * cos(angulo), raio * sin(angulo), 0);
     }
     glEnd();
+
+    // Círculo do topo
+    glBegin(GL_LINE_LOOP);
+    for (int i = 0; i < segmentos; i++)
+    {
+        float angulo = 2.0f * M_PI * i / segmentos;
+        glVertex3f(raio * cos(angulo), raio * sin(angulo), altura);
+    }
+    glEnd();
+
+    // Linhas verticais (12 arestas ao redor do cilindro)
+    glBegin(GL_LINES);
+    for (int i = 0; i < segmentos; i += 3)
+    {
+        float angulo = 2.0f * M_PI * i / segmentos;
+        float cx = raio * cos(angulo);
+        float cy = raio * sin(angulo);
+        glVertex3f(cx, cy, 0);
+        glVertex3f(cx, cy, altura);
+    }
 
     glPopAttrib();
 }

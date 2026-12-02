@@ -1,9 +1,13 @@
 #include "barril.h"
 
-void Barril::Desenha_texto(const char *text, GLfloat x, GLfloat y, GLfloat z, GLfloat R, GLfloat G, GLfloat B)
+void Barril::Desenha_texto(const char *text, GLfloat x, GLfloat y, GLfloat z, GLfloat R, GLfloat G, GLfloat B, int tempo)
 {
     glPushAttrib(GL_ENABLE_BIT);
-    glDisable(GL_LIGHTING);
+    if (tempo == -1)
+    {
+        glDisable(GL_LIGHTING);
+    }
+
     glDisable(GL_TEXTURE_2D);
 
     glColor3f(R, G, B);
@@ -16,12 +20,12 @@ void Barril::Desenha_texto(const char *text, GLfloat x, GLfloat y, GLfloat z, GL
     glPopAttrib();
 }
 
-void Barril::Desenha_barril(GLfloat x, GLfloat y, GLint height, GLint width)
+void Barril::Desenha_barril(GLfloat x, GLfloat y, int tempo)
 {
     glPushMatrix();
 
     glTranslatef(x, y, 0);
-    Desenha_colisao(largura, altura);
+    // Desenha_colisao(largura, altura);
     glTranslatef(0, 0, (altura / 2.0f) + 2.0f);
 
     glRotatef(angulo, 1.0f, .0f, .0f);
@@ -46,7 +50,7 @@ void Barril::Desenha_barril(GLfloat x, GLfloat y, GLint height, GLint width)
     glScalef(15, 15, 15);
     char texto[3];
     sprintf(texto, "%d", numeroTiros);
-    Desenha_texto(texto, 0, -1, 1.0f, 1.0f, 1.0f, 1.0f);
+    Desenha_texto(texto, 0, -1, 1.0f, 1.0f, 1.0f, 1.0f, tempo);
 
     glPopMatrix();
 }
@@ -109,22 +113,24 @@ void Barril::Desenha_colisao(GLfloat largura, GLfloat altura)
     glPopAttrib();
 }
 
-void Barril::Reduz_numeroTiros(){
+void Barril::Reduz_numeroTiros()
+{
     numeroTiros--;
 }
 
-bool Barril::Atingido(Tiro *tiro){
+bool Barril::Atingido(Tiro *tiro)
+{
     float x_t = 0, y_t = 0, z_t;
     tiro->GetPos(x_t, y_t, z_t);
     float raio_tiro = tiro->Obtem_raio();
 
-    if (x_t + raio_tiro < gX - (largura / 2.0f)+2.0f || x_t - raio_tiro > gX + (largura / 2.0f)+2.0f)
+    if (x_t + raio_tiro < gX - (largura / 2.0f) + 2.0f || x_t - raio_tiro > gX + (largura / 2.0f) + 2.0f)
     {
         return false;
     }
 
-    float distancia = sqrt(pow((y_t - gY),2)+pow((z_t - altura/2.0f),2));
-    if (distancia < ((altura/2) + raio_tiro))
+    float distancia = sqrt(pow((y_t - gY), 2) + pow((z_t - altura / 2.0f), 2));
+    if (distancia < ((altura / 2) + raio_tiro))
     {
         return true;
     }

@@ -27,11 +27,13 @@ GLuint textura_arma;
 GLuint textura_tiro;
 GLuint textura_barril;
 GLuint textura_inimigo;
+GLuint textura_inimigo2;
 
 GLUquadric *quad_ceu = gluNewQuadric();
 
 // XML info
 Jogo informacoes_jogo = ler_configuracoes();
+int tamanho_janela = 500;
 
 // jogador
 char *jogador_mesh_path = "obj/bob_esponja/idle/idle####.obj";
@@ -39,12 +41,23 @@ int qtd_frames_idle = 60;
 char *jogador_mesh_path_andar = "obj/bob_esponja/andar/Andar####.obj";
 int qtd_frames_andar = 30;
 char *arma_mesh_path = "obj/arma/arma.obj";
-// mesh jogador_mesh;
+// danca
+char *danca1_mesh_path = "obj/bob_esponja/danca1/hiphop####.obj";
+int qtd_frames_danca1 = 143;
 
-// inmigo
+// inmigo1
 char *inimigo_mesh_path_andar = "obj/patrick/andar/andar####.obj";
 meshes inimigo_mesh;
 int mov_inimigo_andar = 0;
+// danca
+meshes inimigo_danca_mesh;
+char *danca2_mesh_path = "obj/patrick/danca1/hiphop####.obj";
+int qtd_frames_danca2 = 143;
+
+// inimigo2
+char *inimigo2_mesh_path_andar = "obj/picadinho/andando/andando####.obj";
+meshes inimigo2_mesh;
+int mov_inimigo2_andar = 0;
 
 // barris
 int maximo_barris = (informacoes_jogo.arena.altura / 2) / informacoes_jogo.barril.altura;
@@ -63,7 +76,7 @@ mesh tiro_mesh;
 
 Jogador jogador(informacoes_jogo.jogador.raioCorpo, informacoes_jogo.jogador.altura,
                 informacoes_jogo.jogador.velocidade, jogador_mesh_path,
-                qtd_frames_idle, jogador_mesh_path_andar, qtd_frames_andar, arma_mesh_path);
+                qtd_frames_idle, jogador_mesh_path_andar, qtd_frames_andar, danca1_mesh_path, qtd_frames_danca1, arma_mesh_path);
 // camera olho
 int i_olho = 3020;
 int i_olho_frente = 3233;
@@ -76,6 +89,11 @@ GLfloat camera_x = 0;
 GLfloat camera_y = 0;
 GLfloat camera_z = informacoes_jogo.jogador.altura;
 Camera camera(camera_x, camera_y, camera_z, 0, 0, 0);
+
+// luz noite pos
+GLfloat pos_x;
+GLfloat pos_y;
+GLfloat pos_z;
 
 // posição mouse
 int last_mouse_x = 250; // Começa no meio da tela (500/2)
@@ -93,6 +111,13 @@ float inc = 0.01;
 
 // comandos
 int pause = 1;
+int imortal = 1;
+int jogando = 0;
+int noite = -1;
+int flag_mudanca_tempo = 0;
+int venceu = 0;
+int perdeu = 0;
+int reiniciar = 0;
 
 GLuint LoadTextureRAW(const char *filename)
 {
@@ -121,7 +146,88 @@ GLuint LoadTextureRAW(const char *filename)
     return texture;
 }
 
-void init(int windowSize)
+void desenha_circulo(float pos_x, float pos_y, float raio, int num_segments)
+{
+    glBegin(GL_TRIANGLE_FAN);
+    glVertex2f(pos_x, pos_y); // centro
+    for (int i = 0; i <= num_segments; i++)
+    {
+        float angle = 2.0f * M_PI * i / num_segments;
+        float x = raio * cos(angle);
+        float y = raio * sin(angle);
+        glVertex2f(pos_x + x, pos_y + y);
+    }
+    glEnd();
+}
+
+void desenha_mini_map()
+{
+    float tam_map = tamanho_janela / 4;
+
+    int pos_x = tamanho_janela - tam_map - 10;
+    int pos_y = 10;
+
+    glPushAttrib(GL_ENABLE_BIT | GL_CURRENT_BIT | GL_VIEWPORT_BIT | GL_COLOR_BUFFER_BIT | GL_LINE_BIT);
+
+    glViewport(pos_x, pos_y, tam_map, tam_map);
+
+    glDisable(GL_LIGHTING);
+    glDisable(GL_TEXTURE_2D);
+    glDisable(GL_DEPTH_TEST);
+
+    glMatrixMode(GL_PROJECTION);
+    glPushMatrix();
+    glLoadIdentity();
+    glOrtho(-2.0, informacoes_jogo.arena.largura + 2.0, -2.0, informacoes_jogo.arena.altura + 2.0, -1.0, 1.0);
+
+    glMatrixMode(GL_MODELVIEW);
+    glPushMatrix();
+    glLoadIdentity();
+
+    // fundo trasnparent
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    glColor4f(1.0f, 1.0f, 1.0f, 0.05f);
+    glBegin(GL_QUADS);
+    glVertex2f(.0, .0);
+    glVertex2f(informacoes_jogo.arena.largura, .0);
+    glVertex2f(informacoes_jogo.arena.largura, informacoes_jogo.arena.altura);
+    glVertex2f(0, informacoes_jogo.arena.altura);
+    glEnd();
+
+    // borda
+    glColor3f(1.0f, 1.0f, 1.0f);
+    glLineWidth(2.0f);
+    glBegin(GL_LINE_LOOP);
+    glVertex2f(0, 0);
+    glVertex2f(informacoes_jogo.arena.largura, 0);
+    glVertex2f(informacoes_jogo.arena.largura, informacoes_jogo.arena.altura);
+    glVertex2f(0, informacoes_jogo.arena.altura);
+    glEnd();
+
+    // jogador
+    glColor3f(.0f, 1.0f, 0.0f);
+    desenha_circulo(jogador.Obtem_x(), jogador.Obtem_y(), jogador.Obtem_raio(), 20);
+
+    // barris
+    glColor3f(1.0f, 0.0f, 0.0f);
+    for (const auto &b : barril)
+    {
+        if (b)
+        {
+            desenha_circulo(b->Obtem_x(), b->Obtem_y(), informacoes_jogo.barril.largura / 2.0f, 20);
+        }
+    }
+
+    glPopMatrix();
+    glMatrixMode(GL_PROJECTION);
+    glPopMatrix();
+    glMatrixMode(GL_MODELVIEW);
+
+    glPopAttrib();
+}
+
+void init()
 {
     glClearColor(0.0, 0.0, 0.0, 0.0);
     glShadeModel(GL_FLAT);
@@ -130,6 +236,7 @@ void init(int windowSize)
 
     glEnable(GL_LIGHT0);
     glEnable(GL_LIGHT1);
+    glEnable(GL_LIGHT2);
 
     glEnable(GL_DEPTH_TEST);
     glShadeModel(GL_SMOOTH);
@@ -153,6 +260,23 @@ void init(int windowSize)
     glLightfv(GL_LIGHT1, GL_DIFFUSE, light1Diffuse);
     glLightfv(GL_LIGHT1, GL_SPECULAR, light1Specular);
 
+    // luz 3, lanterna
+    GLfloat light2Ambient[] = {0.0f, 0.0f, 0.0f, 1.0f};
+    GLfloat light2Diffuse[] = {1.0f, 0.9f, 0.7f, 1.0f};
+    GLfloat light2Specular[] = {0.8f, 0.8f, 0.8f, 1.0f};
+
+    glLightfv(GL_LIGHT2, GL_AMBIENT, light2Ambient);
+    glLightfv(GL_LIGHT2, GL_DIFFUSE, light2Diffuse);
+    glLightfv(GL_LIGHT2, GL_SPECULAR, light2Specular);
+
+    glLightf(GL_LIGHT2, GL_CONSTANT_ATTENUATION, 1.0f);
+    glLightf(GL_LIGHT2, GL_LINEAR_ATTENUATION, .0015f);
+    // glLightf(GL_LIGHT2, GL_QUADRATIC_ATTENUATION, .0005f);
+
+    // cone de luz
+    glLightf(GL_LIGHT2, GL_SPOT_CUTOFF, 15.0f);
+    glLightf(GL_LIGHT2, GL_SPOT_EXPONENT, 25.0f);
+
     GLfloat matPadrao[] = {1.0f, 1.0f, 1.0f, 1.0f};
     GLfloat matSemBrilho[] = {.0f, .0f, .0f, 1.0f};
     glMaterialfv(GL_FRONT, GL_AMBIENT_AND_DIFFUSE, matPadrao);
@@ -167,6 +291,7 @@ void init(int windowSize)
     textura_arma = LoadTextureRAW("obj/arma/arma.bmp");
     textura_barril = LoadTextureRAW("obj/barril/barril.bmp");
     textura_inimigo = LoadTextureRAW("obj/patrick/patrick.bmp");
+    textura_inimigo2 = LoadTextureRAW("obj/picadinho/picadinho.bmp");
 
     jogador.atribui_textura_jogador(textura_jogador);
     jogador.atribui_textura_arma(textura_arma);
@@ -174,17 +299,19 @@ void init(int windowSize)
     tiro_mesh.loadMesh(tiro_mesh_path);
     barril_mesh.loadMesh(barril_mesh_path);
     inimigo_mesh.loadMeshAnim(inimigo_mesh_path_andar, qtd_frames_andar);
+    inimigo2_mesh.loadMeshAnim(inimigo2_mesh_path_andar, qtd_frames_andar);
+    inimigo_danca_mesh.loadMeshAnim(danca2_mesh_path, qtd_frames_danca2);
 
     quad_ceu = gluNewQuadric();
     gluQuadricTexture(quad_ceu, GL_TRUE);
     gluQuadricOrientation(quad_ceu, GLU_INSIDE);
 
-    glViewport(0, 0, (GLsizei)windowSize,
-               (GLsizei)windowSize);
+    glViewport(0, 0, tamanho_janela,
+               tamanho_janela);
     glMatrixMode(GL_PROJECTION);
     glLoadIdentity();
     gluPerspective(50,
-                   (GLfloat)windowSize / (GLfloat)windowSize,
+                   (GLfloat)tamanho_janela / (GLfloat)tamanho_janela,
                    0.05 /*near*/, 800 /*far*/);
 }
 
@@ -193,20 +320,19 @@ void RasterChars(GLfloat x, GLfloat y, GLfloat z, const char *text, double r, do
     glPushAttrib(GL_ENABLE_BIT);
     glDisable(GL_LIGHTING);
     glDisable(GL_TEXTURE_2D);
+    glDisable(GL_DEPTH_TEST);
 
     glColor3f(r, g, b);
     glRasterPos3f(x, y, z);
-    const char *tmpStr;
-    tmpStr = text;
-    while (*tmpStr)
+    for (const char *c = text; *c != '\0'; c++)
     {
-        glutBitmapCharacter(GLUT_BITMAP_9_BY_15, *tmpStr);
-        tmpStr++;
+        glutBitmapCharacter(GLUT_BITMAP_9_BY_15, *c);
     }
+
     glPopAttrib();
 }
 
-void PrintText(GLfloat x, GLfloat y, const char *text, double r, double g, double b)
+void PrintText(GLfloat x, GLfloat y, GLfloat z, const char *text, double r, double g, double b)
 {
 
     glMatrixMode(GL_PROJECTION);
@@ -214,7 +340,14 @@ void PrintText(GLfloat x, GLfloat y, const char *text, double r, double g, doubl
     glPushMatrix();
     glLoadIdentity();
     glOrtho(0, 1, 0, 1, -1, 1);
-    RasterChars(x, y, 0, text, r, g, b);
+
+    glMatrixMode(GL_MODELVIEW);
+    glPushMatrix();
+    glLoadIdentity();
+
+    RasterChars(x, y, .0f, text, r, g, b);
+    glPopMatrix();
+    glMatrixMode(GL_PROJECTION);
     glPopMatrix();
     glMatrixMode(GL_MODELVIEW);
 }
@@ -292,18 +425,62 @@ void display(void)
     glLoadIdentity();
     camera.aplicar();
 
-    GLfloat light_position[] = {-0.30, -0.70, 1.0, 0.0};
-    glLightfv(GL_LIGHT0, GL_POSITION, light_position);
+    if (noite == -1)
+    {
+        // dia
+        glEnable(GL_LIGHT0);
+        glEnable(GL_LIGHT1);
+        glDisable(GL_LIGHT2);
 
-    GLfloat light1_position[] = {0.30, 0.70, 0.6, 0.0};
-    glLightfv(GL_LIGHT1, GL_POSITION, light1_position);
+        GLfloat dia[] = {0.2f, 0.2f, 0.2f, 1.0f};
+        glLightModelfv(GL_LIGHT_MODEL_AMBIENT, dia);
+
+        GLfloat light_position[] = {-0.30, -0.70, 1.0, 0.0};
+        glLightfv(GL_LIGHT0, GL_POSITION, light_position);
+
+        GLfloat light1_position[] = {0.30, 0.70, 0.6, 0.0};
+        glLightfv(GL_LIGHT1, GL_POSITION, light1_position);
+    }
+    else
+    {
+        // noite
+        glDisable(GL_LIGHT0);
+        glDisable(GL_LIGHT1);
+        glEnable(GL_LIGHT2);
+
+        GLfloat amb_noite[] = {0.05f, 0.05f, 0.08f, 1.0f};
+        glLightModelfv(GL_LIGHT_MODEL_AMBIENT, amb_noite);
+
+        GLfloat m_arma[16];
+        int i_ponta_arma = 329;
+
+        jogador.obtem_matriz_arma(m_arma, i_ponta_arma, 0.0, -2.0f, .0f);
+
+        GLfloat light2_position[] = {m_arma[12], m_arma[13], m_arma[14], 1.0f};
+
+        float dx = -m_arma[4];
+        float dy = -m_arma[5];
+        float dz = -m_arma[6];
+
+        float norm = sqrt(dx * dx + dy * dy + dz * dz);
+        if (norm > 0.0f)
+        {
+            dx /= norm;
+            dy /= norm;
+            dz /= norm;
+        }
+
+        GLfloat light2_dir[] = {dx, dy, dz};
+        glLightfv(GL_LIGHT2, GL_POSITION, light2_position);
+        glLightfv(GL_LIGHT2, GL_SPOT_DIRECTION, light2_dir);
+    }
 
     // fundo
     glPushMatrix();
     // glScalef(70,70,1);
     glTranslatef(informacoes_jogo.arena.largura / 2.0f, informacoes_jogo.arena.altura / 2.0f, -10.0f);
     glRotatef(180, 0, 0, 1);
-    Desenha_horizonte_cilindro(textura_fundo, quad_ceu);
+    Desenha_horizonte_cilindro(textura_fundo, quad_ceu, noite);
     glPopMatrix();
 
     Desenha_chao(textura_chao, informacoes_jogo.arena.largura, informacoes_jogo.arena.altura);
@@ -312,7 +489,7 @@ void display(void)
     for (const auto &b : barril)
     {
         if (b)
-            b->Desenha();
+            b->Desenha(noite);
     }
 
     for (auto &t : tiro)
@@ -322,7 +499,7 @@ void display(void)
             t->Desenha();
         }
     }
-    
+
     for (auto &t : tiro_inimigo)
     {
         if (t)
@@ -330,8 +507,36 @@ void display(void)
             t->Desenha();
         }
     }
-    
+
     jogador.Desenha();
+
+    if (!jogando)
+    {
+        PrintText(.33, .5, 0, "Aperte [J] para jogar", .0f, .0f, .0f);
+    }
+    else
+    {
+
+        PrintText(0.05, 0.97, 0, "Barris restantes: ", 1.0f, 1.0f, 1.0f);
+        PrintText(0.4, 0.97, 0, std::to_string(qtd_barris).c_str(), 1.0f, 1.0f, 1.0f);
+
+        PrintText(0.05, 0.94, 0, "Barris destruidos: ", 1.0f, 1.0f, 1.0f);
+        PrintText(0.4, 0.94, 0, std::to_string(barris_destruidos).c_str(), 1.0f, 1.0f, 1.0f);
+    }
+
+    desenha_mini_map();
+
+    if (venceu == 1)
+    {
+        PrintText(.33, .5, 0, "Parabens, voce ganhou!", 1.0f, 1.0f, 1.0f);
+        PrintText(.33, .45, 0, "Aperte R para reiniciar", 1.0f, 1.0f, 1.0f);
+        pause = -1;
+    }
+    else if (perdeu == 1)
+    {
+        PrintText(.4, .5, 0, "Game Over", 1.0f, 1.0f, 1.0f);
+        PrintText(.33, .45, 0, "Aperte R para reiniciar", 1.0f, 1.0f, 1.0f);
+    }
 
     glutSwapBuffers();
 }
@@ -342,7 +547,7 @@ void keyPress(unsigned char key, int x, int y)
     {
     case 'j':
     case 'J':
-        keyStatus[(int)('j')] = 1;
+        jogando = 1;
         break;
     case '1':
         camera.mudar_camera(1);
@@ -353,9 +558,12 @@ void keyPress(unsigned char key, int x, int y)
     case '3':
         camera.mudar_camera(3);
         break;
-    case 't':
-    case 'T':
-        keyStatus[(int)('t')] = 1;
+    case 'r':
+    case 'R':
+        if (venceu == 1 || perdeu == 1)
+        {
+            reiniciar = 1;
+        }
         break;
     case 'p':
     case 'P':
@@ -363,7 +571,11 @@ void keyPress(unsigned char key, int x, int y)
         break;
     case 'n':
     case 'N':
-        keyStatus[(int)('n')] = 1;
+        noite *= -1;
+        break;
+    case 'i':
+    case 'I':
+        imortal *= -1;
         break;
     case 'a':
     case 'A':
@@ -404,183 +616,247 @@ void idle()
     time_diference = current_time - previous_time;
     previous_time = current_time;
 
-    if (pause == 1)
+    int dir_anim = 0;
+    camera_x = jogador.Obtem_x();
+    camera_y = jogador.Obtem_y();
+
+    if (reiniciar == 1 && (venceu == 1 || perdeu == 1))
     {
 
-        // cria barril
-        if ((tempo_ultimo_barril + 3000 < current_time))
-        {
-            for (auto &b : barril)
-            {
-                if (b == nullptr)
-                {
-                    float x = rand() % ((int)informacoes_jogo.arena.largura - (int)informacoes_jogo.barril.largura);
-                    if (x - informacoes_jogo.barril.largura / 2 < 0)
-                    {
-                        x = informacoes_jogo.barril.largura / 2;
-                    }
-                    if (rand() % 2 == 0)
-                    {
-                        Inimigo *inimigo = new Inimigo(x, informacoes_jogo.arena.altura - informacoes_jogo.inimigo.raioCorpo, informacoes_jogo.inimigo.raioCorpo, informacoes_jogo.inimigo.altura,
-                                                       informacoes_jogo.barril.velocidade, &inimigo_mesh, &jogador.retorna_mesh_arma(), 0);
-                        inimigo->atribui_textura_arma(textura_arma);
-                        inimigo->atribui_textura_inimigo(textura_inimigo);
-                        inimigo->definir_vertices_arma(7166, 7155);
-                        b.reset(new Barril(informacoes_jogo.barril, x, informacoes_jogo.arena.altura, inimigo, &barril_mesh));
-                        b.get()->atribui_textura_barril(textura_barril);
-                    }
-                    else
-                    {
-                        // sem inimigo
-                        b.reset(new Barril(informacoes_jogo.barril, x, informacoes_jogo.arena.altura, nullptr, &barril_mesh));
-                        b.get()->atribui_textura_barril(textura_barril);
-                    }
+        reiniciar = 0;
+        venceu = 0;
+        perdeu = 0;
+        jogando = 0;
+        pause = 1;
+        qtd_barris = informacoes_jogo.barril.nParaGanhar;
+        barris_destruidos = 0;
 
-                    tempo_ultimo_barril = current_time;
-
-                    break;
-                }
-            }
-        }
-
-        // barril
         for (auto &b : barril)
         {
             if (b)
             {
-                // move barril
-                b->Move(inc, time_diference, informacoes_jogo.arena.largura, informacoes_jogo.arena.altura);
-                // verifica colisao barril - jogador
-                if (b.get()->Obtem_y() < -10)
+                Inimigo *i = b.get()->Obtem_inimigo();
+                if (i)
                 {
-                    b.reset();
-                    continue;
+                    i->para_danca();
                 }
-                if (b->Atingiu(jogador))
-                {
-                    printf("Game Over\n");
-                    exit(0);
-                }
-                // inimigo atira
-                Inimigo *inimigo = b.get()->Obtem_inimigo();
-                if (inimigo)
-                {
-                    inimigo->Mira(jogador.Obtem_x(), jogador.Obtem_y(), jogador.obtem_altura() / 2 - 25);
+            }
+        }
+        barril.clear();
+        for (auto &t : tiro)
+        {
+            t.reset();
+        }
+        for (auto &t : tiro_inimigo)
+        {
+            t.reset();
+        }
+    }
 
-                    float tempo_entre_tiros = 1000.0 / informacoes_jogo.inimigo.tirosPorSegundo;
-                    float tempo_ultimo_tiro = inimigo->Obtem_ultimoTiro();
-                    if (tempo_ultimo_tiro + tempo_entre_tiros < current_time)
+    // comando para começar o jogo
+    if (jogando)
+    {
+        if (pause == 1)
+        {
+
+            // cria barril
+            if ((tempo_ultimo_barril + 3000 < current_time))
+            {
+                for (auto &b : barril)
+                {
+                    if (b == nullptr)
                     {
-                        for (auto &t : tiro_inimigo)
+                        float x = rand() % ((int)informacoes_jogo.arena.largura - (int)informacoes_jogo.barril.largura);
+                        if (x - informacoes_jogo.barril.largura / 2 < 0)
                         {
-                            if (t == nullptr)
-                            {
-                                t.reset(inimigo->Atira(informacoes_jogo.inimigo.velocidadeTiro, &tiro_mesh, textura_tiro));
-                                inimigo->altera_ultimoTiro(current_time);
-                                break;
-                            }
+                            x = informacoes_jogo.barril.largura / 2;
                         }
-                    }
-                }
-            }
-        }
-    }
-
-    camera_x = jogador.Obtem_x();
-    camera_y = jogador.Obtem_y();
-
-    int dir_anim = 0;
-    // chaves de movimento
-    if (keyStatus[(int)('w')])
-    {
-        jogador.Move(inc, time_diference, informacoes_jogo.arena.largura, informacoes_jogo.arena.altura / 2);
-        dir_anim = 1;
-    }
-    if (keyStatus[(int)('s')])
-    {
-        jogador.Move(-inc, time_diference, informacoes_jogo.arena.largura, informacoes_jogo.arena.altura / 2);
-        dir_anim = -1;
-    }
-    if (keyStatus[(int)('a')])
-    {
-        jogador.Roda_jogador(inc_theta, time_diference);
-    }
-    if (keyStatus[(int)('d')])
-    {
-        jogador.Roda_jogador(-inc_theta, time_diference);
-    }
-
-    // tiro inimigo move e colide
-    for (auto &t : tiro_inimigo)
-    {
-        if (t)
-        {
-            t->Move(time_diference);
-
-            // Trata colisao tiro - jogador
-            if (jogador.Atingido(t.get()))
-            {
-                printf("Game Over\n");
-                exit(0);
-            }
-
-            if (t && !t->Valido(informacoes_jogo.arena.altura))
-            {
-                t.reset();
-            }
-        }
-    }
-
-    // tiro jogador move e colide
-    for (auto &t : tiro)
-    {
-        if (t)
-        {
-            t->Move(time_diference);
-
-            // Trata colisao tiro - barril
-            for (auto &b : barril)
-            {
-                if (b)
-                {
-                    if (b->Atingido(t.get()))
-                    {
-                        if (b->Obtem_numeroTiros() > 1)
+                        if (rand() % 2 == 0)
                         {
-                            b->Reduz_numeroTiros();
+                            Inimigo *inimigo = new Inimigo(x, informacoes_jogo.arena.altura - informacoes_jogo.inimigo.raioCorpo, informacoes_jogo.inimigo.raioCorpo, informacoes_jogo.inimigo.altura,
+                                                           informacoes_jogo.barril.velocidade, &inimigo_mesh, &inimigo2_mesh, &inimigo_danca_mesh, &jogador.retorna_mesh_arma(), 0);
+                            inimigo->atribui_textura_arma(textura_arma);
+                            inimigo->atribui_textura_inimigo(textura_inimigo);
+                            inimigo->atribui_textura_inimigo2(textura_inimigo2);
+                            inimigo->definir_vertices_arma(7166, 7155);
+                            b.reset(new Barril(informacoes_jogo.barril, x, informacoes_jogo.arena.altura, inimigo, &barril_mesh));
+                            b.get()->atribui_textura_barril(textura_barril);
                         }
                         else
                         {
-                            b.reset();
-                            qtd_barris--;
-                            barris_destruidos++;
-                            if (qtd_barris <= 0)
-                            {
-                                printf("Parabens, voce ganhou!\n");
-                                exit(0);
-                            }
+                            // sem inimigo
+                            b.reset(new Barril(informacoes_jogo.barril, x, informacoes_jogo.arena.altura, nullptr, &barril_mesh));
+                            b.get()->atribui_textura_barril(textura_barril);
                         }
-                        t.reset();
+
+                        tempo_ultimo_barril = current_time;
+
                         break;
                     }
                 }
             }
 
-            if (t && !t->Valido(informacoes_jogo.arena.altura + 10))
+            // barril
+            for (auto &b : barril)
             {
-                t.reset();
+                if (b)
+                {
+                    // move barril
+                    b->Move(inc, time_diference, informacoes_jogo.arena.largura, informacoes_jogo.arena.altura);
+                    // verifica colisao barril - jogador
+                    if (b.get()->Obtem_y() < -10)
+                    {
+                        b.reset();
+                        continue;
+                    }
+                    if (imortal == 1)
+                    {
+                        if (b->Atingiu(jogador))
+                        {
+                            perdeu = 1;
+                        }
+                    }
+                    // inimigo atira
+                    Inimigo *inimigo = b.get()->Obtem_inimigo();
+                    if (inimigo)
+                    {
+                        inimigo->Mira(jogador.Obtem_x(), jogador.Obtem_y(), jogador.obtem_altura() / 2.0f, noite);
+
+                        float tempo_entre_tiros = 1000.0 / informacoes_jogo.inimigo.tirosPorSegundo;
+                        float tempo_ultimo_tiro = inimigo->Obtem_ultimoTiro();
+                        if (tempo_ultimo_tiro + tempo_entre_tiros < current_time)
+                        {
+                            for (auto &t : tiro_inimigo)
+                            {
+                                if (t == nullptr)
+                                {
+                                    t.reset(inimigo->Atira(informacoes_jogo.inimigo.velocidadeTiro, &tiro_mesh, textura_tiro, noite));
+                                    inimigo->altera_ultimoTiro(current_time);
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // chaves de movimento
+        if (keyStatus[(int)('w')])
+        {
+            jogador.Move(inc, time_diference, informacoes_jogo.arena.largura, informacoes_jogo.arena.altura / 2);
+            dir_anim = 1;
+        }
+        if (keyStatus[(int)('s')])
+        {
+            jogador.Move(-inc, time_diference, informacoes_jogo.arena.largura, informacoes_jogo.arena.altura / 2);
+            dir_anim = -1;
+        }
+        if (keyStatus[(int)('a')])
+        {
+            jogador.Roda_jogador(inc_theta, time_diference);
+        }
+        if (keyStatus[(int)('d')])
+        {
+            jogador.Roda_jogador(-inc_theta, time_diference);
+        }
+
+        // tiro inimigo move e colide
+
+        for (auto &t : tiro_inimigo)
+        {
+            if (t)
+            {
+                t->Move(time_diference);
+                if (imortal == 1)
+                {
+                    // Trata colisao tiro - jogador
+                    if (jogador.Atingido(t.get()))
+                    {
+                        perdeu = 1;
+                    }
+                }
+
+                if (t && !t->Valido(informacoes_jogo.arena.altura))
+                {
+                    t.reset();
+                }
+            }
+        }
+
+        // tiro jogador move e colide
+        for (auto &t : tiro)
+        {
+            if (t)
+            {
+                t->Move(time_diference);
+
+                // Trata colisao tiro - barril
+                for (auto &b : barril)
+                {
+                    if (b)
+                    {
+                        if (b->Atingido(t.get()))
+                        {
+                            if (b->Obtem_numeroTiros() > 1)
+                            {
+                                b->Reduz_numeroTiros();
+                            }
+                            else
+                            {
+                                b.reset();
+                                qtd_barris--;
+                                barris_destruidos++;
+                                if (qtd_barris <= 0)
+                                {
+                                    venceu = 1;
+                                }
+                            }
+                            t.reset();
+                            break;
+                        }
+                    }
+                }
+
+                // colisão inimigo - tiro ?
+
+                if (t && !t->Valido(informacoes_jogo.arena.altura + 10))
+                {
+                    t.reset();
+                }
             }
         }
     }
-
-    jogador.Atualiza_aniamcao(time_diference, dir_anim);
+    if (venceu == 1)
+    {
+        jogador.Atualiza_aniamcao(time_diference, dir_anim, 1);
+    }
+    else
+    {
+        jogador.Atualiza_aniamcao(time_diference, dir_anim);
+    }
+    if (perdeu == 1)
+    {
+        pause = -1;
+        for (auto &b : barril)
+        {
+            if (b)
+            {
+                Inimigo *inimigo = b.get()->Obtem_inimigo();
+                if (inimigo)
+                {
+                    inimigo->danca();
+                    inimigo->Atualiza_animacao(time_diference, 1);
+                }
+            }
+        }
+    }
 
     glutPostRedisplay();
 }
 
 int main(int argc, char **argv)
 {
-    int windowSize = 500;
     srand(time(NULL));
     // inicializa barris e inimigos
     barril.resize(maximo_barris);
@@ -589,10 +865,10 @@ int main(int argc, char **argv)
     glutInitDisplayMode(GLUT_DOUBLE |
                         GLUT_RGB |
                         GLUT_DEPTH);
-    glutInitWindowSize(windowSize, windowSize);
+    glutInitWindowSize(tamanho_janela, tamanho_janela);
     glutInitWindowPosition(100, 100);
     glutCreateWindow(argv[0]);
-    init(windowSize);
+    init();
     glutIdleFunc(idle);
     glutKeyboardFunc(keyPress);
     glutDisplayFunc(display);

@@ -23,8 +23,8 @@ class Barril
     GLfloat angulo;
 
 private:
-    void Desenha_texto(const char *text, GLfloat x, GLfloat y, GLfloat z, GLfloat R, GLfloat G, GLfloat B);
-    void Desenha_barril(GLfloat x, GLfloat y, GLint height, GLint width);
+    void Desenha_texto(const char *text, GLfloat x, GLfloat y, GLfloat z, GLfloat R, GLfloat G, GLfloat B, int tempo);
+    void Desenha_barril(GLfloat x, GLfloat y, int tempo);
     void Desenha_colisao(GLfloat largura, GLfloat altura);
 
 public:
@@ -51,12 +51,12 @@ public:
         }
     };
 
-    void Desenha()
+    void Desenha(int tempo)
     {
-        Desenha_barril(gX, gY, altura, largura);
+        Desenha_barril(gX, gY, tempo);
         if (inimigo != nullptr)
         {
-            inimigo->Desenha(altura);
+            inimigo->Desenha(altura, tempo);
         }
     };
 
@@ -80,6 +80,9 @@ public:
 
     float Obtem_y(){
         return gY;
+    }    
+    float Obtem_x(){
+        return gX;
     }
 };
 

@@ -21,7 +21,14 @@ class Inimigo
     GLfloat velocidade;
 
     meshes *inimigo_mesh;
+    meshes *inimigo2_mesh;
     GLuint textura_inimigo;
+    GLuint textura_inimigo2;
+
+    meshes *inimigo_danca_mesh;
+    int mov_danca;
+    int dancando;
+
     int mov_andar;
     int frame_atual;
     float tempo_anim;
@@ -32,15 +39,16 @@ class Inimigo
     GLuint textura_arma;
 
     int pontoPosicaoArma;
+    int pontoPosicaoArma2;
     int pontoArmaAponta;
 
-    void Desenha_inimigo(float gX, float gY, float gThetaArmaX, float gThetaArmaY, float gThetaInimigo, float raioCorpo, float altura, GLuint textura_inimigo, GLuint textura_arma);
-    void Desenha_personagem(float gX, float gY, float gThetaInimigo, float raioCorpo, float altura, GLuint textura_inimigo);
+    void Desenha_inimigo(float gX, float gY, float gThetaArmaX, float gThetaArmaY, float gThetaInimigo, float raioCorpo, float altura, GLuint textura_inimigo, GLuint textura_arma, int tempo);
+    void Desenha_personagem(float gX, float gY, float gThetaInimigo, float raioCorpo, float altura, GLuint textura_inimigo, int tempo);
     void Desenha_arma(float gThetaArmaX, float gThetaArmaY, float raioCorpo, GLuint textura_arma);
 
 public:
     Inimigo(GLfloat x, GLfloat y, GLfloat raioCorpo, GLfloat altura, GLfloat velocidade,
-            meshes *inimigo_mesh, mesh *arma_mesh, int mov_andar = 0)
+            meshes *inimigo_mesh, meshes *inimigo2_mesh, meshes *inimigo_danca_mesh, mesh *arma_mesh, int mov_andar = 0)
     {
         gX = x;
         gY = y;
@@ -52,32 +60,42 @@ public:
         this->velocidade = velocidade;
         this->ultimoTiro = 0;
 
+        // anda
         this->inimigo_mesh = inimigo_mesh;
         this->mov_andar = mov_andar;
+
+        // danca
+        this->inimigo_danca_mesh = inimigo_danca_mesh;
+        this->mov_danca = 0;
+        this->dancando = 0;
+
         this->frame_atual = 0;
         this->tempo_anim = 0.0f;
         this->duracao_frames = 1000.0f / 30.0f;
 
+        this->inimigo2_mesh = inimigo2_mesh;
         this->arma_mesh = arma_mesh;
         this->textura_inimigo = 0;
+        this->textura_inimigo2 = 0;
         this->textura_arma = 0;
 
         this->pontoPosicaoArma = 879;
+        this->pontoPosicaoArma2 = 40;
         this->pontoArmaAponta = 2762;
     }
 
-    void Desenha(float altura)
+    void Desenha(float altura, int tempo)
     {
-        Desenha_inimigo(gX, gY, gThetaArmaX, gThetaArmaY, gThetaInimigo, raioCorpo, altura, textura_inimigo, textura_arma);
+        Desenha_inimigo(gX, gY, gThetaArmaX, gThetaArmaY, gThetaInimigo, raioCorpo, altura, textura_inimigo, textura_arma, tempo);
     }
 
-    Tiro *Atira(float vel, mesh *tiro_mesh, GLuint textura);
+    Tiro *Atira(float vel, mesh *tiro_mesh, GLuint textura, int noite);
 
     void Atualiza_animacao(GLfloat time_diference, int dir);
 
     void Atualiza_posicao(GLfloat x, GLfloat y);
 
-    void Mira(GLfloat x, GLfloat y, GLfloat altura);
+    void Mira(GLfloat x, GLfloat y, GLfloat altura, int noite);
 
     void Roda_inimigo(GLfloat theta, GLfloat time);
 
@@ -85,11 +103,11 @@ public:
 
     bool Atingido(Tiro *tiro = nullptr);
 
-    void obtem_matriz_arma(GLfloat m[16], int i_arma, float offX = 0.0f, float offY = 0.0f, float offZ = 0.0f);
+    void obtem_matriz_arma(GLfloat m[16], int i_arma, float offX = 0.0f, float offY = 0.0f, float offZ = 0.0f, int noite = -1);
 
-    void aplica_matriz_base_arma();
+    void aplica_matriz_base_arma(int noite);
 
-    void aplica_matriz_arma();
+    void aplica_matriz_arma(int noite);
 
     void Desenha_circulo_colisao(GLfloat raio);
 
@@ -139,9 +157,21 @@ public:
         this->textura_arma = textura;
     }
 
+    void atribui_textura_inimigo2(GLuint textura)
+    {
+        this->textura_inimigo2 = textura;
+    }
+
     mesh &retorna_mesh_inimigo()
     {
-        return inimigo_mesh->vecMeshes[mov_andar][frame_atual];
+        int f = frame_atual % (int)inimigo_mesh->vecMeshes[mov_andar].size();
+        return inimigo_mesh->vecMeshes[mov_andar][f];
+    }
+
+    mesh &retorna_mesh_inimigo2()
+    {
+        int f = frame_atual % (int)inimigo2_mesh->vecMeshes[mov_andar].size();
+        return inimigo2_mesh->vecMeshes[mov_andar][f];
     }
 
     mesh &retorna_mesh_arma()
@@ -152,6 +182,21 @@ public:
     GLfloat Obtem_ultimoTiro()
     {
         return ultimoTiro;
+    }
+
+    void danca()
+    {
+        if (!dancando)
+        {
+            frame_atual = 0;
+            tempo_anim = 0.0f;
+            dancando = 1;
+        }
+    }
+
+    void para_danca()
+    {
+        dancando = 0;
     }
 
     void altera_ultimoTiro(GLfloat tempo)
