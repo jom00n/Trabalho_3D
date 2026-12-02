@@ -593,6 +593,14 @@ void keyPress(unsigned char key, int x, int y)
     case 'S':
         keyStatus[(int)('s')] = 1;
         break;
+    case 'q':
+    case 'Q':
+        keyStatus[(int)('q')] = 1;
+        break;
+    case 'e':
+    case 'E':
+        keyStatus[(int)('e')] = 1;
+        break;
     case '+':
         camera.alterar_zoom(-10.0f, informacoes_jogo.jogador.raioCorpo, informacoes_jogo.arena.largura); // Aproxima (diminui o raio)
         break;
@@ -643,6 +651,7 @@ void idle()
             }
         }
         barril.clear();
+        barril.resize(maximo_barris);
         for (auto &t : tiro)
         {
             t.reset();
@@ -760,7 +769,16 @@ void idle()
         {
             jogador.Roda_jogador(-inc_theta, time_diference);
         }
-
+        if (keyStatus[(int)('q')])
+        {
+            // jogador.Roda_jogador(-inc_theta, time_diference);
+            jogador.jogador_anda_lado(-1, time_diference, informacoes_jogo.arena.largura);
+        }
+        if (keyStatus[(int)('e')])
+        {
+            // jogador.Roda_jogador(-inc_theta, time_diference);
+            jogador.jogador_anda_lado(1, time_diference, informacoes_jogo.arena.largura);
+        }
         // tiro inimigo move e colide
 
         for (auto &t : tiro_inimigo)

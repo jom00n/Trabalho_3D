@@ -75,6 +75,8 @@ public:
 
     void Roda_jogador(GLfloat theta, GLfloat time);
 
+    void jogador_anda_lado(GLfloat dir, GLfloat time, GLfloat limite_largura);
+
     void Move(GLfloat dir, GLfloat time, GLfloat limite_largura, GLfloat limite_altura);
 
     bool Atingido(Tiro *tiro);

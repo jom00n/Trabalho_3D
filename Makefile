@@ -1,6 +1,6 @@
 CXX = g++
 LIBS = -lGL -lGLU -lglut
-SRCS = *.cpp source/*.cpp
+SRCS = *.cpp src/*.cpp
 EXEC = trabalhocg
 
 all: $(EXEC)

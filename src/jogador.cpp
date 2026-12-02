@@ -122,6 +122,15 @@ void Jogador::Move(GLfloat dir, GLfloat time, GLfloat limite_largura, GLfloat li
     }
 }
 
+void Jogador::jogador_anda_lado(GLfloat dir, GLfloat time, GLfloat limite_largura)
+{
+    float proximo_x = gX + (velocidade/60) * dir * time;
+    if ((proximo_x - raioCorpo > 0) && (proximo_x + raioCorpo < limite_largura))
+    {
+        gX = proximo_x;
+    }
+}
+
 bool Jogador::Atingido(Tiro *tiro)
 {
     float x_t = 0, y_t = 0, z_t;
