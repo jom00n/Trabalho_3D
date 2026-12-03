@@ -26,6 +26,7 @@ class Jogador
     int mov_andar;
     int mov_idle;
     int mov_danca;
+    int mov_andar_lado;
     float tempo_anim;
     float duracao_frames;
 
@@ -38,7 +39,7 @@ class Jogador
     void Desenha_arma(float gThetaArmaX, float gThetaArmaY, float raioCorpo, GLuint textura_arma);
 
 public:
-    Jogador(GLfloat raioCorpo, GLfloat altura, GLfloat velocidade, char *jogador_mesh_path, int qtd_frames_idle, char *jogador_mesh_path_andar, int qtd_frames, char *danca1_mesh_path, int qtd_frames_danca1, char *arma_mesh_path)
+    Jogador(GLfloat raioCorpo, GLfloat altura, GLfloat velocidade, char *jogador_mesh_path, int qtd_frames_idle, char *jogador_mesh_path_andar, int qtd_frames, char *jogador_mesh_path_andar_lado, int qtd_frames_andar_lado, char *danca1_mesh_path, int qtd_frames_danca1, char *arma_mesh_path)
     {
         gX = 100;
         gY = 100;
@@ -51,6 +52,7 @@ public:
         mov_andar = jogador_mesh.loadMeshAnim(jogador_mesh_path_andar, qtd_frames);
         mov_idle = jogador_mesh.loadMeshAnim(jogador_mesh_path, qtd_frames_idle);
         mov_danca = jogador_mesh.loadMeshAnim(danca1_mesh_path, qtd_frames_danca1);
+        mov_andar_lado = jogador_mesh.loadMeshAnim(jogador_mesh_path_andar_lado, qtd_frames_andar_lado);
         jogador_mesh.drawInit(mov_idle);
         tempo_anim = .0f;
         duracao_frames = 1000.0f/30.0f;
@@ -67,7 +69,7 @@ public:
 
     Tiro *Atira(float vel, mesh * tiro_mesh, GLuint textura);
 
-    void Atualiza_aniamcao(GLfloat time_diference, int dir, int dancando = false);
+    void Atualiza_aniamcao(GLfloat time_diference, int dir, int dancando = 0, int andando_lado = 0);
 
     void Mira_vertical(GLfloat angulo);
     
@@ -75,7 +77,7 @@ public:
 
     void Roda_jogador(GLfloat theta, GLfloat time);
 
-    void jogador_anda_lado(GLfloat dir, GLfloat time, GLfloat limite_largura);
+    void jogador_anda_lado(GLfloat dir, GLfloat time, GLfloat limite_largura, GLfloat limite_altura);
 
     void Move(GLfloat dir, GLfloat time, GLfloat limite_largura, GLfloat limite_altura);
 
@@ -86,6 +88,13 @@ public:
     void aplica_matriz_arma();
 
     void Desenha_circulo_colisao(GLfloat raio);
+
+    void reseta_posicao(GLfloat x, GLfloat y)
+    {
+        gX = x;
+        gY = y;
+        gThetaArmaX = 0;
+    }
 
     GLfloat Obtem_x()
     {

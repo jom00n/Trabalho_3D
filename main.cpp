@@ -39,6 +39,9 @@ int tamanho_janela = 500;
 char *jogador_mesh_path = "obj/bob_esponja/idle/idle####.obj";
 int qtd_frames_idle = 60;
 char *jogador_mesh_path_andar = "obj/bob_esponja/andar/Andar####.obj";
+char *jogador_mesh_path_andar_lado = "obj/bob_esponja/andando_lado/anda_lado####.obj";
+int qtd_frames_andar_lado = 44;
+
 int qtd_frames_andar = 30;
 char *arma_mesh_path = "obj/arma/arma.obj";
 // danca
@@ -49,6 +52,8 @@ int qtd_frames_danca1 = 143;
 char *inimigo_mesh_path_andar = "obj/patrick/andar/andar####.obj";
 meshes inimigo_mesh;
 int mov_inimigo_andar = 0;
+int i_olho_inimigo = 542;
+
 // danca
 meshes inimigo_danca_mesh;
 char *danca2_mesh_path = "obj/patrick/danca1/hiphop####.obj";
@@ -58,6 +63,7 @@ int qtd_frames_danca2 = 143;
 char *inimigo2_mesh_path_andar = "obj/picadinho/andando/andando####.obj";
 meshes inimigo2_mesh;
 int mov_inimigo2_andar = 0;
+int i_olho_inimigo2 = 542; // ver
 
 // barris
 int maximo_barris = (informacoes_jogo.arena.altura / 2) / informacoes_jogo.barril.altura;
@@ -76,7 +82,7 @@ mesh tiro_mesh;
 
 Jogador jogador(informacoes_jogo.jogador.raioCorpo, informacoes_jogo.jogador.altura,
                 informacoes_jogo.jogador.velocidade, jogador_mesh_path,
-                qtd_frames_idle, jogador_mesh_path_andar, qtd_frames_andar, danca1_mesh_path, qtd_frames_danca1, arma_mesh_path);
+                qtd_frames_idle, jogador_mesh_path_andar, qtd_frames_andar, jogador_mesh_path_andar_lado, qtd_frames_andar_lado, danca1_mesh_path, qtd_frames_danca1, arma_mesh_path);
 // camera olho
 int i_olho = 3020;
 int i_olho_frente = 3233;
@@ -88,7 +94,12 @@ int arma_frente = 315;
 GLfloat camera_x = 0;
 GLfloat camera_y = 0;
 GLfloat camera_z = informacoes_jogo.jogador.altura;
-Camera camera(camera_x, camera_y, camera_z, 0, 0, 0);
+Camera camera(camera_x, camera_y, camera_z, jogador.Obtem_x(), jogador.Obtem_y(), informacoes_jogo.jogador.altura);
+
+GLfloat camera_x2 = 0;
+GLfloat camera_y2 = 0;
+GLfloat camera_z2 = informacoes_jogo.inimigo.altura;
+Camera camera_inimigo(camera_x2, camera_y2, camera_z2, 0, 0, 0);
 
 // luz noite pos
 GLfloat pos_x;
@@ -97,7 +108,7 @@ GLfloat pos_z;
 
 // posição mouse
 int last_mouse_x = 250; // Começa no meio da tela (500/2)
-int last_mouse_y = 250;
+int last_mouse_y = 450;
 int button_down = 0;
 
 // Ângulos da arma relativos ao corpo do jogador
@@ -108,6 +119,7 @@ float sensibilidade = 0.5f;
 // incrementos
 float inc_theta = 0.1;
 float inc = 0.01;
+int anda_lado = 0;
 
 // comandos
 int pause = 1;
@@ -407,24 +419,8 @@ void mouse(int button, int state, int x, int y)
     glutPostRedisplay();
 }
 
-void display(void)
+void desenha_mundo()
 {
-    glClear(GL_COLOR_BUFFER_BIT |
-            GL_DEPTH_BUFFER_BIT);
-
-    // glMatrixMode(GL_MODELVIEW);
-    // glLoadIdentity();
-
-    GLfloat m_arma[16];
-    jogador.obtem_matriz_arma(m_arma, arma, 0.0f, 0.0f, 0.2f); // 0.01
-
-    camera.atualizar(camera_x, camera_y, camera_z, jogador.Obtem_angulo(), jogador.retorna_mesh_jogador(), jogador.retorna_mesh_arma(),
-                     i_olho, i_olho_frente, m_arma);
-
-    glMatrixMode(GL_MODELVIEW);
-    glLoadIdentity();
-    camera.aplicar();
-
     if (noite == -1)
     {
         // dia
@@ -475,16 +471,7 @@ void display(void)
         glLightfv(GL_LIGHT2, GL_SPOT_DIRECTION, light2_dir);
     }
 
-    // fundo
-    glPushMatrix();
-    // glScalef(70,70,1);
-    glTranslatef(informacoes_jogo.arena.largura / 2.0f, informacoes_jogo.arena.altura / 2.0f, -10.0f);
-    glRotatef(180, 0, 0, 1);
-    Desenha_horizonte_cilindro(textura_fundo, quad_ceu, noite);
-    glPopMatrix();
-
-    Desenha_chao(textura_chao, informacoes_jogo.arena.largura, informacoes_jogo.arena.altura);
-    Desenha_borda_arena(textura_borda, informacoes_jogo.arena.largura, informacoes_jogo.arena.altura);
+    Desenha_cena(textura_chao, textura_borda, textura_fundo, quad_ceu, noite, informacoes_jogo.arena.largura, informacoes_jogo.arena.altura);
 
     for (const auto &b : barril)
     {
@@ -509,6 +496,28 @@ void display(void)
     }
 
     jogador.Desenha();
+}
+
+void display(void)
+{
+    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
+    glViewport(0, 0, tamanho_janela, tamanho_janela);
+    glMatrixMode(GL_PROJECTION);
+    glLoadIdentity();
+    gluPerspective(50, (GLfloat)tamanho_janela / (GLfloat)tamanho_janela, 0.05 /*near*/, 800 /*far*/);
+
+    GLfloat m_arma[16];
+    jogador.obtem_matriz_arma(m_arma, arma, 0.0f, 0.0f, 0.2f); // 0.01
+
+    camera.atualizar(camera_x, camera_y, camera_z, jogador.Obtem_angulo(), jogador.retorna_mesh_jogador(), jogador.retorna_mesh_arma(),
+                     i_olho, i_olho_frente, m_arma);
+
+    glMatrixMode(GL_MODELVIEW);
+    glLoadIdentity();
+    camera.aplicar();
+
+    desenha_mundo();
 
     if (!jogando)
     {
@@ -528,14 +537,61 @@ void display(void)
 
     if (venceu == 1)
     {
-        PrintText(.33, .5, 0, "Parabens, voce ganhou!", 1.0f, 1.0f, 1.0f);
-        PrintText(.33, .45, 0, "Aperte R para reiniciar", 1.0f, 1.0f, 1.0f);
+        PrintText(.33, .7, 0, "Parabens, voce ganhou!", 1.0f, 1.0f, 1.0f);
+        PrintText(.33, .65, 0, "Aperte R para reiniciar", 1.0f, 1.0f, 1.0f);
         pause = -1;
     }
     else if (perdeu == 1)
     {
-        PrintText(.4, .5, 0, "Game Over", 1.0f, 1.0f, 1.0f);
-        PrintText(.33, .45, 0, "Aperte R para reiniciar", 1.0f, 1.0f, 1.0f);
+        PrintText(.4, .7, 0, "Game Over", 1.0f, 1.0f, 1.0f);
+        PrintText(.33, .65, 0, "Aperte R para reiniciar", 1.0f, 1.0f, 1.0f);
+    }
+
+    // visao inimigo
+    int altura_visao_inimigo = 200;
+    glViewport(0, tamanho_janela, tamanho_janela, altura_visao_inimigo);
+    glMatrixMode(GL_PROJECTION);
+    glLoadIdentity();
+    gluPerspective(50, (GLfloat)tamanho_janela / (GLfloat)altura_visao_inimigo, 0.05, 800);
+
+    Inimigo *i = nullptr;
+    int prox = 9999;
+    for (const auto &b : barril)
+    {
+        if (b && b.get()->Obtem_inimigo())
+        {
+            if (b.get()->Obtem_inimigo()->Obtem_y() < prox)
+            {
+                prox = b.get()->Obtem_inimigo()->Obtem_y();
+                i = b.get()->Obtem_inimigo();
+            }
+        }
+    }
+    if (i)
+    {
+        float x = i->Obtem_x();
+        float y = i->Obtem_y();
+        float z = informacoes_jogo.inimigo.altura + informacoes_jogo.barril.altura;
+        if(noite == 1)
+        {
+            y -= 18;
+            z -= 5;
+
+        }
+        else{
+            y -= 5;
+        }
+        camera_inimigo.atualiza_camera_alvo(x, y, z, jogador.Obtem_x(), jogador.Obtem_y(), informacoes_jogo.jogador.altura);
+
+        glMatrixMode(GL_MODELVIEW);
+        glLoadIdentity();
+        camera_inimigo.aplicar();
+
+        desenha_mundo();
+    }
+    else
+    {
+        PrintText(.4, .5, 0, "Out of order", 1.0f, 1.0f, 1.0f);
     }
 
     glutSwapBuffers();
@@ -660,6 +716,8 @@ void idle()
         {
             t.reset();
         }
+
+        jogador.reseta_posicao(100, 100);
     }
 
     // comando para começar o jogo
@@ -772,15 +830,17 @@ void idle()
         if (keyStatus[(int)('q')])
         {
             // jogador.Roda_jogador(-inc_theta, time_diference);
-            jogador.jogador_anda_lado(-1, time_diference, informacoes_jogo.arena.largura);
+            jogador.jogador_anda_lado(-inc, time_diference, informacoes_jogo.arena.largura, informacoes_jogo.arena.altura / 2);
+            anda_lado = -1;
         }
         if (keyStatus[(int)('e')])
         {
             // jogador.Roda_jogador(-inc_theta, time_diference);
-            jogador.jogador_anda_lado(1, time_diference, informacoes_jogo.arena.largura);
+            jogador.jogador_anda_lado(inc, time_diference, informacoes_jogo.arena.largura, informacoes_jogo.arena.altura / 2);
+            anda_lado = 1;
         }
-        // tiro inimigo move e colide
 
+        // tiro inimigo move e colide
         for (auto &t : tiro_inimigo)
         {
             if (t)
@@ -792,6 +852,7 @@ void idle()
                     if (jogador.Atingido(t.get()))
                     {
                         perdeu = 1;
+                        t.reset();
                     }
                 }
 
@@ -814,24 +875,27 @@ void idle()
                 {
                     if (b)
                     {
-                        if (b->Atingido(t.get()))
+                        if (!venceu && !perdeu)
                         {
-                            if (b->Obtem_numeroTiros() > 1)
+                            if (b->Atingido(t.get()))
                             {
-                                b->Reduz_numeroTiros();
-                            }
-                            else
-                            {
-                                b.reset();
-                                qtd_barris--;
-                                barris_destruidos++;
-                                if (qtd_barris <= 0)
+                                if (b->Obtem_numeroTiros() > 1)
                                 {
-                                    venceu = 1;
+                                    b->Reduz_numeroTiros();
                                 }
+                                else
+                                {
+                                    b.reset();
+                                    qtd_barris--;
+                                    barris_destruidos++;
+                                    if (qtd_barris <= 0)
+                                    {
+                                        venceu = 1;
+                                    }
+                                }
+                                t.reset();
+                                break;
                             }
-                            t.reset();
-                            break;
                         }
                     }
                 }
@@ -851,7 +915,7 @@ void idle()
     }
     else
     {
-        jogador.Atualiza_aniamcao(time_diference, dir_anim);
+        jogador.Atualiza_aniamcao(time_diference, dir_anim, 0, anda_lado);
     }
     if (perdeu == 1)
     {
@@ -870,6 +934,8 @@ void idle()
         }
     }
 
+    anda_lado = 0;
+
     glutPostRedisplay();
 }
 
@@ -883,7 +949,7 @@ int main(int argc, char **argv)
     glutInitDisplayMode(GLUT_DOUBLE |
                         GLUT_RGB |
                         GLUT_DEPTH);
-    glutInitWindowSize(tamanho_janela, tamanho_janela);
+    glutInitWindowSize(tamanho_janela, tamanho_janela + 200);
     glutInitWindowPosition(100, 100);
     glutCreateWindow(argv[0]);
     init();

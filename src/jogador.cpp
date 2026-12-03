@@ -81,19 +81,19 @@ void Jogador::Desenha_jogador(float gX, float gY, float gThetaArmaX, float gThet
 
 void Jogador::Mira_vertical(GLfloat angulo)
 {
-    if (angulo > 60.0f)
-        angulo = 60.0f;
-    else if (angulo < -60.0f)
-        angulo = -60.0f;
+    if (angulo > 30.0f)
+        angulo = 30.0f;
+    else if (angulo < -30.0f)
+        angulo = -30.0f;
     gThetaArmaY = angulo;
 }
 
 void Jogador::Mira_horizontal(GLfloat angulo)
 {
-    if (angulo > 60.0f)
-        angulo = 60.0f;
-    else if (angulo < -60.0f)
-        angulo = -60.0f;
+    if (angulo > 30.0f)
+        angulo = 30.0f;
+    else if (angulo < -30.0f)
+        angulo = -30.0f;
     gThetaArmaX = angulo;
 }
 
@@ -122,12 +122,23 @@ void Jogador::Move(GLfloat dir, GLfloat time, GLfloat limite_largura, GLfloat li
     }
 }
 
-void Jogador::jogador_anda_lado(GLfloat dir, GLfloat time, GLfloat limite_largura)
+void Jogador::jogador_anda_lado(GLfloat dir, GLfloat time, GLfloat limite_largura, GLfloat limite_altura)
 {
-    float proximo_x = gX + (velocidade/60) * dir * time;
+    float radiano = (gThetaJogador - 90.0f) * M_PI / 180.0f;
+
+    float proximo_x = gX + cos(radiano) * velocidade * dir * time;
+    float proximo_y = gY + sin(radiano) * velocidade * dir * time;
+
+    // testa a parede (Eixo X)
     if ((proximo_x - raioCorpo > 0) && (proximo_x + raioCorpo < limite_largura))
     {
         gX = proximo_x;
+    }
+
+    // testa a parede (Eixo Y)
+    if ((proximo_y - raioCorpo > 0) && (proximo_y + raioCorpo < limite_altura))
+    {
+        gY = proximo_y;
     }
 }
 
@@ -201,7 +212,7 @@ void Jogador::obtem_matriz_arma(GLfloat m[16], int i_arma, float offX, float off
     glPopMatrix();
 }
 
-void Jogador::Atualiza_aniamcao(GLfloat time_diference, int dir, int dancando)
+void Jogador::Atualiza_aniamcao(GLfloat time_diference, int dir, int dancando, int andando_lado)
 {
     int mov_alvo;
     int passo;
@@ -210,6 +221,11 @@ void Jogador::Atualiza_aniamcao(GLfloat time_diference, int dir, int dancando)
     {
         mov_alvo = mov_danca;
         passo = 1;
+    }
+    else if (andando_lado != 0)
+    {
+        mov_alvo = mov_andar_lado;
+        passo = andando_lado;
     }
     else if (dir == 0)
     {

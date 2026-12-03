@@ -137,15 +137,15 @@ void Inimigo::Mira(GLfloat x, GLfloat y, GLfloat altura, int noite)
     const GLfloat dist_XY = sqrt(local_X * local_X + local_Y * local_Y);
 
     gThetaArmaX = atan2(local_Y, local_X) * 180.0 / M_PI;
-    if (gThetaArmaX > 60)
-        gThetaArmaX = 60;
-    if (gThetaArmaX < -60)
-        gThetaArmaX = -60;
+    if (gThetaArmaX > 30)
+        gThetaArmaX = 30;
+    if (gThetaArmaX < -30)
+        gThetaArmaX = -30;
     gThetaArmaY = -atan2(local_Z, dist_XY) * 180.0 / M_PI;
-    if (gThetaArmaY > 60)
-        gThetaArmaY = 60;
-    if (gThetaArmaY < -60)
-        gThetaArmaY = -60;
+    if (gThetaArmaY > 30)
+        gThetaArmaY = 30;
+    if (gThetaArmaY < -30)
+        gThetaArmaY = -30;
 }
 
 void Inimigo::Roda_inimigo(GLfloat theta, GLfloat time)

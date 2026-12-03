@@ -8,6 +8,7 @@ void Barril::Desenha_texto(const char *text, GLfloat x, GLfloat y, GLfloat z, GL
         glDisable(GL_LIGHTING);
     }
 
+
     glDisable(GL_TEXTURE_2D);
 
     glColor3f(R, G, B);

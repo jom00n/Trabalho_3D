@@ -137,3 +137,21 @@ void Desenha_borda_arena(GLuint texture, float largura, float altura)
 
     glPopAttrib();
 }
+
+void Desenha_cena(GLuint textura_chao, GLuint textura_borda, GLuint textura_fundo, GLUquadric* quad_ceu, int noite, float largura_arena, float altura_arena)
+{
+    glPushAttrib(GL_ENABLE_BIT | GL_LIGHTING_BIT | GL_COLOR_BUFFER_BIT);
+
+    glPushMatrix();
+
+    glTranslatef(largura_arena / 2.0f, altura_arena / 2.0f, -10.0f);
+    glRotatef(180, 0, 0, 1);
+    Desenha_horizonte_cilindro(textura_fundo, quad_ceu, noite);
+
+    glPopMatrix();
+    
+    Desenha_chao(textura_chao, largura_arena, altura_arena);
+    Desenha_borda_arena(textura_borda, largura_arena, altura_arena);
+
+    glPopAttrib();
+}

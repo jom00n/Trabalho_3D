@@ -75,6 +75,36 @@ void Camera::rotaciona_terceira_pesssoa(float delta_x, float delta_y)
         angulo_orbita_y = -60.0f;
 }
 
+void Camera::atualiza_camera_alvo(float ex, float ey, float ez, float cx, float cy, float cz){
+
+
+    float x = cx - ex;
+    float y = cy - ey;
+    float z = cz - ez;
+    float norm = sqrt(x * x + y * y + z * z);
+
+    float ajuste = 3.0f;
+
+    if(norm > 0.0f){
+        ex += (x/=norm) * ajuste;
+        ey += (y/=norm) * ajuste;
+        ez += (z/=norm) * ajuste;
+    }
+    
+
+    eye_x = ex;
+    eye_y = ey;
+    eye_z = ez;
+
+    center_x = cx;
+    center_y = cy;
+    center_z = cz;
+
+    up_x = 0.0f;
+    up_y = 0.0f;
+    up_z = 1.0f;
+}
+
 void Camera::atualiza_camera_arma(const GLfloat m[16])
 {
     eye_x = m[12];
